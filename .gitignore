@@ -1,0 +1,41 @@
+# Local configuration and OAuth credentials
+/config/
+config*.json
+!config.example.json
+[Cc]lient_secret*.json
+[Cc]lient-secret*.json
+[Cc]redentials*.json
+[Oo]auth*.json
+[Tt]oken*.json
+*_token.json
+*.local.json
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+secrets/
+
+# Python environments, bytecode, build and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local tooling and output
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

@@ -1,0 +1,4 @@
+{
+  "oauth_client_file": "client_secret.json",
+  "token_file": "token.json"
+}

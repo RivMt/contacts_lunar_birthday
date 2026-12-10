@@ -1,0 +1,17 @@
+[Unit]
+Description=Update Google Contacts birthdays from the Korean lunar calendar
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/contacts-lunar-birthday/docker.env
+ExecStart=/usr/bin/docker run --rm --init --pull=never \
+    --user=${CONTAINER_USER} \
+    --mount=type=bind,source=/etc/contacts-lunar-birthday,target=/config,readonly \
+    ${IMAGE}
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
