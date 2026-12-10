@@ -1,0 +1,15 @@
+services:
+  contacts-lunar-birthday:
+    build:
+      context: ..
+    pull_policy: build
+    init: true
+    restart: "no"
+    user: "${CONTAINER_USER:-65532:65532}"
+    volumes:
+      - type: bind
+        source: ../config
+        target: /config
+        read_only: true
+        bind:
+          create_host_path: false

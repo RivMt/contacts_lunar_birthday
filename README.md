@@ -79,6 +79,25 @@ docker build -t contacts-lunar-birthday .
 docker run --rm --mount "type=bind,source=$((Get-Location).Path)\config,target=/config,readonly" contacts-lunar-birthday -n
 ```
 
+### Docker Compose
+
+프로젝트 루트에서 실행합니다. 먼저 [Google OAuth 설정](#google-oauth-설정)의 `config/config.json`과 `config/client_secret.json`을 준비합니다. Linux에서는 `export CONTAINER_USER="$(id -u):$(id -g)"`로 설정 파일을 읽고 토큰을 저장할 사용자의 UID와 GID를 지정합니다.
+
+```sh
+# Authorize once. Open the link printed in the terminal.
+docker compose -f examples/docker-compose.yml run --rm -p 127.0.0.1:8765:8765 -v "${PWD}/config:/config" contacts-lunar-birthday authorize
+
+# Preview changes.
+docker compose -f examples/docker-compose.yml run --rm contacts-lunar-birthday test
+
+# Update birthdays once.
+docker compose -f examples/docker-compose.yml up
+```
+
+`authorize`에서만 콜백 포트를 호스트의 루프백에 연결하고 `config/`를 쓰기 가능하게 마운트합니다. 원격 Docker 호스트에서 승인할 때는 [서버 CLI 승인 절차](#서버-cli에서-oauth-승인)의 SSH 포워딩을 함께 사용합니다. `test`와 `up`은 `config/`를 읽기 전용으로 연결합니다. [Docker Compose run](https://docs.docker.com/reference/cli/docker/compose/run/)
+
+Compose 없이도 이미지 이름 뒤에 `authorize` 또는 `test`를 붙일 수 있습니다. `authorize`에서는 `-p 127.0.0.1:8765:8765`와 쓰기 가능한 `/config` 마운트가 필요합니다. 명령을 생략하면 실제 갱신을 실행합니다.
+
 ## GitHub Actions
 
 `.github/workflows/docker.yml`은 브랜치 푸시, PR, 수동 실행에서 `linux/amd64` 이미지를 빌드하고 컨테이너의 `--help` 실행을 확인합니다. 기본 브랜치의 푸시와 수동 실행에서는 GitHub Container Registry(GHCR)에 `ghcr.io/<소유자>/<저장소>:latest`와 전체 커밋 SHA 태그를 게시합니다. 게시에는 GitHub가 발급하는 `GITHUB_TOKEN`을 사용합니다. [GitHub 컨테이너 이미지 게시 문서](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)

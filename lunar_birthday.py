@@ -48,6 +48,7 @@ def authorize(client_file, token_file, port):
     with Log.redirect(stdout=Log.INFO):
         credentials = flow.run_local_server(
             host="127.0.0.1",
+            bind_addr=os.environ.get("OAUTH_BIND_ADDRESS"),
             port=port,
             open_browser=False,
             authorization_prompt_message="Open this Google authorization link in your browser.\n{url}\n",
@@ -196,28 +197,35 @@ def synchronize(session, year, dry_run):
 def main():
     parser = argparse.ArgumentParser(description="Update Google Contacts birthdays using the Korean lunar calendar.")
     parser.add_argument("--config", type=Path, default=Path("config/config.json"), help="Path to the JSON configuration")
+    parser.add_argument("command", nargs="?", choices=("authorize", "test"),
+                        help="Authorize or preview updates (default: update birthdays)")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--authorize", action="store_true", help="Show the OAuth link and wait for approval")
     action.add_argument("-n", "--dry-run", action="store_true", help="Preview birthday updates")
-    parser.add_argument("--oauth-port", type=int, help="Loopback port for --authorize (default: automatic)")
+    parser.add_argument("--oauth-port", type=int, help="OAuth callback port (default: automatic locally, 8765 in Docker)")
     args = parser.parse_args()
+    if args.command and (args.authorize or args.dry_run):
+        parser.error("Use either a command or --authorize/--dry-run.")
+    should_authorize = args.authorize or args.command == "authorize"
+    dry_run = args.dry_run or args.command == "test"
     if args.oauth_port is not None:
-        if not args.authorize:
-            parser.error("--oauth-port requires --authorize.")
+        if not should_authorize:
+            parser.error("--oauth-port requires authorize or --authorize.")
         if not 1 <= args.oauth_port <= 65535:
             parser.error("--oauth-port must be between 1 and 65535.")
     Log.init()
     try:
         client_file, token_file = config_paths(args.config)
-        if args.authorize:
-            authorize(client_file, token_file, args.oauth_port or 0)
+        if should_authorize:
+            default_port = 8765 if os.environ.get("OAUTH_BIND_ADDRESS") else 0
+            authorize(client_file, token_file, args.oauth_port or default_port)
             return 0
 
         if not token_file.is_file():
             raise ValueError(f"OAuth token file not found ({token_file}). Run --authorize first.")
         credentials = Credentials.from_authorized_user_file(str(token_file), SCOPES)
         with AuthorizedSession(credentials, refresh_timeout=TIMEOUT) as session:
-            return synchronize(session, datetime.now(KST).year, args.dry_run)
+            return synchronize(session, datetime.now(KST).year, dry_run)
     except (RefreshError, OAuth2Error) as error:
         Log.e("Google OAuth authorization or refresh failed (%s). Run --authorize again.", type(error).__name__)
     except WSGITimeoutError:
